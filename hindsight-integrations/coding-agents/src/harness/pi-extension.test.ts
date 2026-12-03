@@ -246,6 +246,30 @@ describe("pi extension factory", () => {
     ...extra,
   });
 
+  it("awaits disk-backed session branches before writing the transcript", async () => {
+    const pi = fakePi();
+    const core = fakeCore("/repo");
+    createPiExtension("pi", () => core as never)(pi.api as never);
+    const sessionManager = {
+      getSessionId: () => "session-1",
+      getBranch: async () => [
+        { type: "message", message: { role: "user", content: "earlier turn" } },
+        { type: "message", message: { role: "assistant", content: "latest reply" } },
+      ],
+    };
+
+    await pi.handlers.agent_end({ messages: [] }, ctx("/repo", "session-1", { sessionManager }));
+
+    expect(core.onTranscript).toHaveBeenCalledExactlyOnceWith(
+      "session-1",
+      [
+        { role: "user", content: "earlier turn" },
+        { role: "assistant", content: "latest reply" },
+      ],
+      true
+    );
+  });
+
   // #5039: pi's web UI serves every session from one process launched elsewhere, so the launch
   // directory must not pick the bank, nor (when it is not opted in) disable every session.
   it("resolves each session's repository from ctx.cwd, not the process cwd", async () => {
