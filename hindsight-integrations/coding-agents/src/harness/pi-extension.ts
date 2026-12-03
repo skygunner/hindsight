@@ -47,7 +47,7 @@ interface SessionManagerLike {
   getSessionId(): string;
   /** Every entry from the session root to the current leaf, already holding this run's messages
    *  when `agent_end` fires. Optional: a host without it falls back to the event's messages. */
-  getBranch?(): readonly PiEntry[];
+  getBranch?(): readonly PiEntry[] | Promise<readonly PiEntry[]>;
 }
 
 /** pi's notice line: one message shown to the user, outside the conversation. */
@@ -319,7 +319,7 @@ export function createPiExtension(
       at(ctx)?.hooks.agentEnd(
         event,
         ctx.sessionManager.getSessionId(),
-        ctx.sessionManager.getBranch?.()
+        await ctx.sessionManager.getBranch?.()
       )
     );
     pi.on("session_compact", (_event, ctx) =>
